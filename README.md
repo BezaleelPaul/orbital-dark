@@ -73,6 +73,10 @@ including how to get back in if the greeter fails.
 `docs/SYSTEM-CHANGES.md` records every file this project adds or modifies on the
 machine, and what it deliberately leaves alone.
 
+Nothing here installs a package: every library the themes need was already
+present. `docs/DEPENDENCIES.md` lists the runtime and authoring requirements
+with Ubuntu package names, and `scripts/check-deps.sh` verifies them.
+
 ## Validate
 
 ```sh

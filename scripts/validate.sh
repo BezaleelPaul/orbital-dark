@@ -22,6 +22,15 @@ note() { printf '  \033[2m—\033[0m     %s\n' "$*"; }
 section() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 
 # ---------------------------------------------------------------------------
+section "Dependencies"
+if scripts/check-deps.sh >/tmp/orbital-deps.log 2>&1; then
+    pass "runtime dependencies present"
+else
+    fail "runtime dependency missing — see docs/DEPENDENCIES.md"
+    sed 's/^/        /' /tmp/orbital-deps.log | tail -20
+fi
+
+# ---------------------------------------------------------------------------
 section "Plymouth theme script"
 # structure, asset existence, API whitelist, config sanity, and the real parser
 if python3 "$ROOT/build/plymouth-check.py"; then
