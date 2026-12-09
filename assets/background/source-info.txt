@@ -1,0 +1,8 @@
+ORBITAL DARK — background provenance
+=====================================
+source      : /home/bezaleelpaul/Downloads/Neon Orbital Dawn.png
+source md5  : 0906e9836ab3de1f6290cf40e1859d40
+source size : 1365x768 PNG
+derived     : 1920x1080 PNG, aspect-preserving cover crop
+processing  : Lanczos upscale (1.406x) + mild unsharp mask, no colour grading
+note        : the source file is never modified; this file is the deployed copy.

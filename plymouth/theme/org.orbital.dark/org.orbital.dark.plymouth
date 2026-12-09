@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=ORBITAL DARK
+Description=Deep-space orbital boot splash for BEZALEEL.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/org.orbital.dark
+ScriptFile=/usr/share/plymouth/themes/org.orbital.dark/org.orbital.dark.script

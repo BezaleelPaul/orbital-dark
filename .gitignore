@@ -1,0 +1,9 @@
+# install-time backups (keep locally, not in version control)
+backups/
+
+# python bytecode
+__pycache__/
+*.pyc
+
+# validation logs
+*.log

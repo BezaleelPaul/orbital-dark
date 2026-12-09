@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "BEZALEEL"
+            }
+        ],
+        "Category": "",
+        "Description": "ORBITAL DARK — deep-space boot splash with a slow orbital emblem, a neon-violet type lockup and a time-aware greeting.",
+        "Description[en_GB]": "ORBITAL DARK — deep-space boot splash with a slow orbital emblem, a neon-violet type lockup and a time-aware greeting.",
+        "Id": "org.orbital.dark",
+        "License": "MIT",
+        "Name": "ORBITAL DARK",
+        "Name[en_GB]": "ORBITAL DARK",
+        "Version": "1.1.0",
+        "Keywords": "Desktop;Workspace;Appearance;Look and Feel;Splash;Boot;Orbital;Dark;",
+        "X-Plasma-APIVersion": "2"
+    }
+}

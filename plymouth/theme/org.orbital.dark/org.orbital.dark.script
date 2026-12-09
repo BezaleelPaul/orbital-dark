@@ -1,0 +1,495 @@
+# ============================================================================
+# ORBITAL DARK — Plymouth boot splash
+# SPDX-License-Identifier: MIT
+#
+# A single static wallpaper (background + stars + scrim composited at build
+# time), a pulsing emblem, a dotted orbital loader, and live text drawn with
+# Pango. No layer is animated across the full screen, so software rendering
+# in initramfs stays cheap.
+#
+# All text is rendered at runtime by the theme. Nothing is baked into the
+# background image.
+#
+# The `s` factor scales every dimension from the 1920x1080 design, so the
+# theme is correct on 1080p, 1440p, 4K and ultrawide panels.
+# ============================================================================
+
+screen_x = Window.GetX();
+screen_y = Window.GetY();
+screen_width = Window.GetWidth();
+screen_height = Window.GetHeight();
+
+s = Math.Min(screen_width / 1920.0, screen_height / 1080.0);
+if (s < 0.35) {
+
+	s = 0.35;
+
+}
+
+cx = screen_x + screen_width / 2;
+
+# ---- background ------------------------------------------------------------
+# Cover-scale the 16:9 wallpaper; never letterbox.
+
+wallpaper = Image("wallpaper.png");
+if (wallpaper) {
+
+	factor = Math.Max(screen_width / wallpaper.GetWidth(), screen_height / wallpaper.GetHeight());
+	scaled_wallpaper = wallpaper.Scale(wallpaper.GetWidth() * factor, wallpaper.GetHeight() * factor);
+	wallpaper_sprite = Sprite(scaled_wallpaper);
+	wallpaper_sprite.SetPosition(screen_x + (screen_width - scaled_wallpaper.GetWidth()) / 2,
+	                             screen_y + (screen_height - scaled_wallpaper.GetHeight()) / 2);
+
+}
+
+# ---- geometry --------------------------------------------------------------
+
+emblem_d = Math.Int(250 * s);
+if (emblem_d < 96) {
+
+	emblem_d = 96;
+
+}
+emblem_cy = screen_y + screen_height * 0.305;
+
+# ---- core halo -------------------------------------------------------------
+# Under the emblem plate, so the orbit paths read against a soft bloom rather
+# than against raw space.
+
+glow_d = Math.Int(emblem_d * 0.62);
+glow_image = Image("glow.png");
+glow_sprite;
+if (glow_image) {
+
+	glow_scaled = glow_image.Scale(glow_d, glow_d);
+	glow_sprite = Sprite(glow_scaled);
+	glow_sprite.SetPosition(cx - glow_d / 2, emblem_cy - glow_d / 2);
+	glow_sprite.SetOpacity(0.34);
+
+}
+
+# ---- emblem ----------------------------------------------------------------
+
+emblem_image = Image("emblem.png");
+if (emblem_image) {
+
+	emblem_scaled = emblem_image.Scale(emblem_d, emblem_d);
+	emblem_sprite = Sprite(emblem_scaled);
+	emblem_sprite.SetPosition(cx - emblem_d / 2, emblem_cy - emblem_d / 2);
+
+}
+
+# ---- loader ----------------------------------------------------------------
+# A comet trail of small dots tracing the emblem's outer ring. Positions come
+# from plain trigonometry and opacity only, so a frame moves sixteen tiny
+# sprites and never performs an image operation. (Image.Rotate was measured at
+# 1.2 ms a frame at this size and would allocate a new buffer every frame; the
+# software renderer in the initramfs does not need that.)
+
+loader_r = emblem_d * 0.45;
+dot_n = 14;
+dot_step = 8.0;
+dot_d = Math.Int(13 * s);
+if (dot_d < 5) {
+
+	dot_d = 5;
+
+}
+dot_half = dot_d / 2;
+
+dot_image = Image("dot.png");
+dot_sprite;
+if (dot_image) {
+
+	dot_image = dot_image.Scale(dot_d, dot_d);
+	i = 0;
+	while (i < dot_n) {
+
+		dot_sprite[i] = Sprite(dot_image);
+		f = (dot_n - i) / dot_n;
+		dot_sprite[i].SetOpacity(0.62 + 0.38 * f * f);
+		i = i + 1;
+
+	}
+
+}
+
+# ---- name lockup -----------------------------------------------------------
+
+name_px = Math.Int(62 * s);
+if (name_px < 18) {
+
+	name_px = 18;
+
+}
+name_image = Image.Text("B E Z A L E E L", 0.961, 0.941, 1.0, 1.0,
+                        "Ubuntu Light " + ("" + name_px), "left");
+name_sprite = Sprite(name_image);
+name_y = emblem_cy + emblem_d / 2 + 0.030 * screen_height;
+name_sprite.SetPosition(cx - name_image.GetWidth() / 2, name_y);
+
+# ---- caption + progress rule ----------------------------------------------
+
+mode = Plymouth.GetMode();
+if (!mode) {
+
+	mode = "boot";
+
+}
+caption_text = "PREPARING YOUR WORKSPACE...";
+if (mode == "shutdown") {
+
+	caption_text = "POWERING DOWN";
+
+}
+
+caption_px = Math.Int(15 * s);
+if (caption_px < 10) {
+
+	caption_px = 10;
+
+}
+caption_image = Image.Text(caption_text, 0.663, 0.608, 0.749, 1.0,
+                           "Ubuntu " + ("" + caption_px), "left");
+caption_sprite = Sprite(caption_image);
+caption_y = name_y + name_image.GetHeight() + 0.022 * screen_height;
+caption_sprite.SetPosition(cx - caption_image.GetWidth() / 2, caption_y);
+
+rule_w = Math.Int(Math.Min(460 * s, screen_width * 0.26));
+rule_h = Math.Int(5 * s);
+if (rule_h < 2) {
+
+	rule_h = 2;
+
+}
+rule_y = caption_y + caption_image.GetHeight() + 0.028 * screen_height;
+rule_x = cx - rule_w / 2;
+
+progress_image = Image("progress.png");
+track_sprite;
+fill_sprite;
+dash_sprite;
+dash_w = Math.Int(72 * s);
+if (dash_w < 24) {
+
+	dash_w = 24;
+
+}
+sweep_pos = -dash_w;
+if (progress_image) {
+
+	track_scaled = progress_image.Scale(rule_w, rule_h);
+	track_sprite = Sprite(track_scaled);
+	track_sprite.SetPosition(rule_x, rule_y);
+	track_sprite.SetOpacity(0.28);
+
+	fill_scaled = progress_image.Scale(rule_w, rule_h);
+	fill_sprite = Sprite(fill_scaled);
+	fill_sprite.SetPosition(rule_x, rule_y);
+	fill_sprite.SetOpacity(0);
+
+	dash_scaled = progress_image.Scale(dash_w, rule_h);
+	dash_sprite = Sprite(dash_scaled);
+	dash_sprite.SetPosition(rule_x + sweep_pos, rule_y);
+	dash_sprite.SetOpacity(0.70);
+
+}
+boot_progress = -1;
+
+# ---- system message --------------------------------------------------------
+
+msg_px = Math.Int(13 * s);
+if (msg_px < 10) {
+
+	msg_px = 10;
+
+}
+message_y = rule_y + rule_h + 0.018 * screen_height;
+message_sprite = Sprite();
+message_sprite.SetOpacity(0);
+has_message = 0;
+
+# ---- password dialog -------------------------------------------------------
+
+entry_w = Math.Int(Math.Min(520 * s, screen_width * 0.58));
+entry_h = Math.Int(52 * s);
+entry_image = Image("entry.png");
+entry_x = cx - entry_w / 2;
+password_y = screen_y + screen_height * 0.600;
+entry_sprite;
+if (entry_image) {
+
+	entry_sprite = Sprite(entry_image.Scale(entry_w, entry_h));
+	entry_sprite.SetPosition(entry_x, password_y);
+	entry_sprite.SetOpacity(0);
+
+}
+prompt_sprite = Sprite();
+
+bullet_px = Math.Int(10 * s);
+if (bullet_px < 6) {
+
+	bullet_px = 6;
+
+}
+bullet_gap = Math.Int(18 * s);
+bullet_image = Image("bullet.png");
+bullet;
+if (bullet_image) {
+
+	bullet_image = bullet_image.Scale(bullet_px, bullet_px);
+
+}
+password_mode = 0;
+
+# ============================================================================
+# helpers
+# ============================================================================
+
+fun number(str) {
+	# Parse the leading decimal digits of a string; -1 when there are none.
+	text = "" + str;
+	n = 0;
+	digits = 0;
+	for (i = 0; String(text).CharAt(i) != ""; i++) {
+		c = String(text).CharAt(i);
+		v = -1;
+		if (c == "0") { v = 0; }
+		if (c == "1") { v = 1; }
+		if (c == "2") { v = 2; }
+		if (c == "3") { v = 3; }
+		if (c == "4") { v = 4; }
+		if (c == "5") { v = 5; }
+		if (c == "6") { v = 6; }
+		if (c == "7") { v = 7; }
+		if (c == "8") { v = 8; }
+		if (c == "9") { v = 9; }
+		if (v >= 0) {
+			n = n * 10 + v;
+			digits = digits + 1;
+		} else {
+			if (digits > 0) {
+				break;
+			}
+		}
+	}
+	if (digits == 0) {
+		return -1;
+	}
+	return n;
+}
+
+fun drawProgress() {
+	if (boot_progress < 0) {
+		if (fill_sprite) { fill_sprite.SetOpacity(0); }
+		if (dash_sprite) { dash_sprite.SetOpacity(0.70); }
+		return 0;
+	}
+	if (dash_sprite) { dash_sprite.SetOpacity(0); }
+	if (boot_progress <= 0) {
+		if (fill_sprite) { fill_sprite.SetOpacity(0); }
+		return 0;
+	}
+	w = rule_w * boot_progress / 100;
+	if (w < 2) { w = 2; }
+	if (fill_sprite) {
+		fill_sprite.SetImage(progress_image.Scale(w, rule_h));
+		fill_sprite.SetPosition(rule_x, rule_y);
+		fill_sprite.SetOpacity(0.92);
+	}
+	return 0;
+}
+
+fun drawBullets(count) {
+	for (i = 0; i < 15; i++) {
+		if (i < count) {
+			if (!bullet[i]) {
+				bullet[i] = Sprite(bullet_image);
+			}
+			bullet[i].SetPosition(entry_x + Math.Int(20 * s) + i * bullet_gap,
+			                      password_y + (entry_h - bullet_px) / 2);
+			bullet[i].SetOpacity(1);
+		} else {
+			if (bullet[i]) {
+				bullet[i].SetOpacity(0);
+			}
+		}
+	}
+	return 0;
+}
+
+# ============================================================================
+# handlers
+# ============================================================================
+
+loader_angle = 0;
+pulse = 0;
+
+fun refreshHandler() {
+
+	loader_angle = loader_angle + 0.9;
+	if (loader_angle >= 360) {
+
+		loader_angle = loader_angle - 360;
+
+	}
+
+	i = 0;
+	while (i < dot_n) {
+
+		a = (loader_angle - i * dot_step) * Math.Pi / 180.0;
+		if (dot_sprite[i]) {
+
+			dot_sprite[i].SetPosition(cx + loader_r * Math.Cos(a) - dot_half,
+			                          emblem_cy + loader_r * Math.Sin(a) - dot_half);
+
+		}
+		i = i + 1;
+
+	}
+
+	pulse = pulse + 0.030;
+	if (pulse > 6.28318) {
+
+		pulse = 0;
+
+	}
+	wave = (Math.Sin(pulse) + 1) / 2;
+
+	if (emblem_sprite) { emblem_sprite.SetOpacity(0.88 + 0.12 * wave); }
+	if (glow_sprite) { glow_sprite.SetOpacity(0.26 + 0.14 * wave); }
+
+	if (boot_progress < 0 && password_mode == 0 && dash_sprite) {
+
+		sweep_pos = sweep_pos + 1.8 * s;
+		if (sweep_pos > rule_w) {
+
+			sweep_pos = -dash_w;
+
+		}
+		dash_sprite.SetPosition(rule_x + sweep_pos, rule_y);
+
+	}
+
+}
+
+fun messageHandler(msg) {
+
+	if (password_mode == 1) {
+
+		return 0;
+
+	}
+
+	if (!msg) {
+
+		return 0;
+
+	}
+
+	text = "" + msg;
+	if (text == "") {
+
+		return 0;
+
+	}
+
+	message_image = Image.Text(text, 0.663, 0.608, 0.749, 1.0,
+	                           "Ubuntu " + ("" + msg_px), "left");
+	message_sprite.SetImage(message_image);
+	message_sprite.SetPosition(cx - message_image.GetWidth() / 2, message_y);
+	message_sprite.SetOpacity(1);
+	has_message = 1;
+
+}
+
+fun bootProgressHandler(progress) {
+
+	boot_progress = progress;
+	drawProgress();
+
+}
+
+fun statusHandler(status) {
+	# fsckd:<devices>:<progress>:<text>  or  fsck:<device>:<progress>
+	text = "" + status;
+	parts[0] = "";
+	parts[1] = "";
+	parts[2] = "";
+	parts[3] = "";
+	elem = 0;
+	for (i = 0; String(text).CharAt(i) != ""; i++) {
+		c = String(text).CharAt(i);
+		if (c == ":") {
+			elem = elem + 1;
+			parts[elem] = "";
+		} else {
+			parts[elem] = parts[elem] + c;
+		}
+	}
+	if (parts[0] == "fsckd") {
+		p = number(parts[2]);
+		if (p >= 0) {
+			boot_progress = p;
+			drawProgress();
+		}
+	}
+	if (parts[0] == "fsck") {
+		p = number(parts[2]);
+		if (p >= 0) {
+			boot_progress = p;
+			drawProgress();
+		}
+	}
+
+}
+
+fun showPasswordHandler(prompt, bullets) {
+
+	password_mode = 1;
+
+	if (caption_sprite) { caption_sprite.SetOpacity(0); }
+	if (track_sprite) { track_sprite.SetOpacity(0); }
+	if (fill_sprite) { fill_sprite.SetOpacity(0); }
+	if (dash_sprite) { dash_sprite.SetOpacity(0); }
+	message_sprite.SetOpacity(0);
+
+	if (entry_sprite) { entry_sprite.SetOpacity(1); }
+
+	prompt_image = Image.Text(prompt, 0.663, 0.608, 0.749, 1.0,
+	                          "Ubuntu " + ("" + caption_px), "left");
+	prompt_sprite.SetImage(prompt_image);
+	prompt_sprite.SetPosition(cx - prompt_image.GetWidth() / 2,
+	                          password_y - prompt_image.GetHeight() - Math.Int(16 * s));
+	prompt_sprite.SetOpacity(1);
+
+	drawBullets(bullets);
+
+}
+
+fun displayNormalHandler() {
+
+	password_mode = 0;
+
+	prompt_sprite.SetOpacity(0);
+	if (entry_sprite) { entry_sprite.SetOpacity(0); }
+	drawBullets(0);
+
+	if (caption_sprite) { caption_sprite.SetOpacity(1); }
+	if (track_sprite) { track_sprite.SetOpacity(0.28); }
+	drawProgress();
+	if (has_message == 1) { message_sprite.SetOpacity(1); }
+
+}
+
+# ============================================================================
+# register
+# ============================================================================
+
+Plymouth.SetRefreshRate(30);
+Plymouth.SetRefreshFunction(refreshHandler);
+Plymouth.SetDisplayMessageFunction(messageHandler);
+Plymouth.SetBootProgressFunction(bootProgressHandler);
+Plymouth.SetUpdateStatusFunction(statusHandler);
+Plymouth.SetDisplayPasswordFunction(showPasswordHandler);
+Plymouth.SetDisplayNormalFunction(displayNormalHandler);
